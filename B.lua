@@ -417,4 +417,221 @@ local function LoadMainScript()
                 local pos, onScreen = Camera:WorldToViewportPoint(v.Character.Head.Position)
                 if onScreen then
                     local currentFovDistance = (Vector2.new(pos.X, pos.Y) - (Camera.ViewportSize / 2)).Magnitude
-                    if currentFov
+                    if currentFovDistance <= Settings.Aim.FOV and currentFovDistance < shortestDistance then
+                        if not Settings.Aim.WallCheck or IsPlayerVisible(v.Character) then
+                            closestPlayer = v
+                            shortestDistance = currentFovDistance
+                        end
+                    end
+                end
+            end
+        end
+        return closestPlayer
+    end
+
+    -- Триггербот
+    local lastShot = 0
+    local function RunTriggerBotEngine()
+        if not Settings.Misc.TriggerBot or os.clock() - lastShot < 0.12 then return end
+        local ray = Camera:ViewportPointToRay(Camera.ViewportSize.X / 2, Camera.ViewportSize.Y / 2)
+        local raycastParams = RaycastParams.new()
+        raycastParams.FilterType = Enum.RaycastFilterType.Exclude
+        raycastParams.FilterDescendantsInstances = {LocalPlayer.Character, Camera}
+        local result = Workspace:Raycast(ray.Origin, ray.Direction * 1000, raycastParams)
+        if result and result.Instance and result.Instance.Parent then
+            local model = result.Instance.Parent
+            if model:IsA("Accessory") then model = model.Parent end
+            local hum = model:FindFirstChildOfClass("Humanoid")
+            local p = Players:GetPlayerFromCharacter(model)
+            if hum and hum.Health > 0 and p and p ~= LocalPlayer then
+                lastShot = os.clock()
+                Vim:SendKeyEvent(true, Enum.KeyCode.ButtonR2, false, game)
+                task.wait(0.02)
+                Vim:SendKeyEvent(false, Enum.KeyCode.ButtonR2, false, game)
+            end
+        end
+    end
+
+    -- ================= ИСПРАВЛЕННЫЙ ESP BOX =================
+    local function UpdateESPEngine()
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local char = p.Character
+                local box = ScreenGui:FindFirstChild("Box_" .. p.Name)
+                local hum = char:FindFirstChildOfClass("Humanoid")
+                local head = char:FindFirstChild("Head")
+                local hrp = char:FindFirstChild("HumanoidRootPart")
+
+                if not Settings.Visual.Boxes or not hum or hum.Health <= 0 or not head or not hrp then
+                    if box then box:Destroy() end
+                    continue
+                end
+
+                -- Считаем координаты от головы (чуть выше макушки) до ног (чуть ниже хуманоид рут парта)
+                local headPos, onScreen = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
+                local legPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
+
+                if onScreen then
+                    local height = math.abs(headPos.Y - legPos.Y)
+                    local width = height / 1.8 -- Оптимальная ширина коробки
+
+                    if not box then
+                        box = Instance.new("Frame", ScreenGui)
+                        box.Name = "Box_" .. p.Name
+                        box.BackgroundTransparency = 1
+                        local stroke = Instance.new("UIStroke", box)
+                        stroke.Thickness = 1.5
+                        stroke.Color = Settings.Visual.CurrentColor
+                    end
+                    box.Size = UDim2.new(0, width, 0, height)
+                    -- Центрируем коробку относительно головы по горизонтали
+                    box.Position = UDim2.new(0, headPos.X - width / 2, 0, headPos.Y)
+                    box.Visible = true
+                    box.UIStroke.Color = Settings.Visual.CurrentColor
+                else
+                    if box then box.Visible = false end
+                end
+            end
+        end
+    end
+
+    -- Чамсы
+    local function UpdateChamsEngine()
+        for _, p in pairs(Players:GetPlayers()) do
+            if p ~= LocalPlayer and p.Character then
+                local char = p.Character
+                local hl = char:FindFirstChild("Z_ChamsObject")
+                if not Settings.Visual.Chams or not char:FindFirstChildOfClass("Humanoid") or char.Humanoid.Health <= 0 then
+                    if hl then hl:Destroy() end
+                    continue
+                end
+                if not hl then hl = Instance.new("Highlight", char) hl.Name = "Z_ChamsObject" end
+                hl.FillColor = Settings.Visual.CurrentColor
+                hl.FillTransparency = 0.4
+                hl.OutlineTransparency = 1
+            end
+        end
+    end
+
+    -- Бесконечный прыжок
+    UserInputService.JumpRequest:Connect(function()
+        if Settings.Misc.InfJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
+            LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
+        end
+    end)
+
+    -- Трассеры
+    UserInputService.InputBegan:Connect(function(input, proc)
+        if not proc and Settings.Misc.BulletTracers and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+            local ray = Camera:ScreenPointToRay(input.Position.X, input.Position.Y)
+            local res = Workspace:Raycast(ray.Origin, ray.Direction * 1000)
+            if res and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+                local att0 = Instance.new("Attachment", Workspace.Terrain) att0.Position = LocalPlayer.Character.HumanoidRootPart.Position
+                local att1 = Instance.new("Attachment", Workspace.Terrain) att1.Position = res.Position
+                local beam = Instance.new("Beam", Workspace.Terrain) beam.Attachment0 = att0 beam.Attachment1 = att1
+                beam.Color = ColorSequence.new(Settings.Visual.CurrentColor) beam.Width0 = 0.08 beam.Width1 = 0.08
+                task.spawn(function() task.wait(0.8) beam:Destroy() att0:Destroy() att1:Destroy() end)
+            end
+        end
+    end)
+
+    local isAimTargetLocked = false
+
+    RunService.RenderStepped:Connect(function()
+        FOVCircleUI.Position = UDim2.new(0.5, 0, 0.5, 0)
+
+        if Settings.Aim.Enabled then
+            local target = GetClosestPlayer360()
+            if target and target.Character and target.Character:FindFirstChild("Head") then
+                isAimTargetLocked = true
+                Camera.CFrame = CFrame.new(Camera.CFrame.Position, target.Character.Head.Position)
+            else isAimTargetLocked = false end
+        else isAimTargetLocked = false end
+
+        if Settings.Misc.ThirdPerson and not isAimTargetLocked then
+            Camera.CFrame = Camera.CFrame * CFrame.new(0, 2, 12)
+        end
+
+        if Settings.Misc.SpinEnabled and LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart") then
+            LocalPlayer.Character.HumanoidRootPart.CFrame = LocalPlayer.Character.HumanoidRootPart.CFrame * CFrame.Angles(0, math.rad(Settings.Misc.Spinbot), 0)
+        end
+
+        RunTriggerBotEngine()
+    end)
+
+    task.spawn(function()
+        while task.wait(0.04) do
+            pcall(function()
+                local char = LocalPlayer.Character
+                local hum = char and char:FindFirstChildOfClass("Humanoid")
+                if hum then
+                    if Settings.Misc.Speed ~= 16 then hum.WalkSpeed = Settings.Misc.Speed end
+                    if Settings.Misc.Jump ~= 50 then hum.UseJumpPower = true hum.JumpPower = Settings.Misc.Jump end
+                    if Settings.Misc.AutoJump and hum.FloorMaterial ~= Enum.Material.Air then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+                end
+                UpdateChamsEngine()
+                UpdateESPEngine()
+            end)
+        end
+    end)
+
+    Players.PlayerRemoving:Connect(function(p)
+        local b = ScreenGui:FindFirstChild("Box_" .. p.Name)
+        if b then b:Destroy() end
+    end)
+
+    print("ZeninInternal V55 загружен.")
+end
+
+-- ================= ИНТЕРФЕЙС ВВОДА КЛЮЧА =================
+local KeyGui = Instance.new("ScreenGui", CoreGui)
+KeyGui.Name = "Zenin_KeySystem"
+
+local KeyFrame = Instance.new("Frame", KeyGui)
+KeyFrame.Size = UDim2.new(0, 300, 0, 150)
+KeyFrame.Position = UDim2.new(0.5, -150, 0.5, -75)
+KeyFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+Instance.new("UICorner", KeyFrame).CornerRadius = UDim.new(0, 8)
+local KStroke = Instance.new("UIStroke", KeyFrame)
+KStroke.Color = Color3.fromRGB(145, 60, 255)
+KStroke.Thickness = 1.5
+
+local KeyTitle = Instance.new("TextLabel", KeyFrame)
+KeyTitle.Size = UDim2.new(1, 0, 0, 30)
+KeyTitle.Position = UDim2.new(0, 0, 0, 5)
+KeyTitle.BackgroundTransparency = 1
+KeyTitle.Text = "Введите ключ доступа:"
+KeyTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyTitle.Font = Enum.Font.GothamBold
+KeyTitle.TextSize = 14
+
+local KeyInput = Instance.new("TextBox", KeyFrame)
+KeyInput.Size = UDim2.new(0, 260, 0, 35)
+KeyInput.Position = UDim2.new(0, 20, 0, 45)
+KeyInput.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+KeyInput.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyInput.PlaceholderText = "Ключ сюда..."
+KeyInput.Font = Enum.Font.Gotham
+KeyInput.TextSize = 14
+Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 5)
+
+local EnterBtn = Instance.new("TextButton", KeyFrame)
+EnterBtn.Size = UDim2.new(0, 260, 0, 35)
+EnterBtn.Position = UDim2.new(0, 20, 0, 95)
+EnterBtn.BackgroundColor3 = Color3.fromRGB(145, 60, 255)
+EnterBtn.Text = "Войти"
+EnterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+EnterBtn.Font = Enum.Font.GothamBold
+EnterBtn.TextSize = 14
+Instance.new("UICorner", EnterBtn).CornerRadius = UDim.new(0, 5)
+
+EnterBtn.MouseButton1Click:Connect(function()
+    if KeyInput.Text == "ZeninFree" then
+        KeyGui:Destroy()
+        LoadMainScript()
+    else
+        KeyInput.Text = "НЕВЕРНЫЙ КЛЮЧ!"
+        task.wait(1)
+        KeyInput.Text = ""
+    end
+end)
