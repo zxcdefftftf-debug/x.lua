@@ -615,20 +615,19 @@ KeyInput.Font = Enum.Font.Gotham
 KeyInput.TextSize = 14
 Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 5)
 
-local EnterBtn = Instance.new("TextButton", KeyFrame)
-EnterBtn.Size = UDim2.new(0, 260, 0, 35)
-EnterBtn.Position = UDim2.new(0, 20, 0, 95)
-EnterBtn.BackgroundColor3 = Color3.fromRGB(145, 60, 255)
-EnterBtn.Text = "Войти"
-EnterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-EnterBtn.Font = Enum.Font.GothamBold
-EnterBtn.TextSize = 14
-Instance.new("UICorner", EnterBtn).CornerRadius = UDim.new(0, 5)
-
-EnterBtn.MouseButton1Click:Connect(function()
-    if KeyInput.Text == "ZeninFree" then
-        KeyGui:Destroy()
-        LoadMainScript()
+local EnterBtn.MouseButton1Click:Connect(function()
+    -- Устанавливаем время истечения: 14 июля 2026 года, 22:00
+    local ExpirationDate = 1784065200
+    
+    if KeyInput.Text == "ZeninFree2" then
+        if os.time() < ExpirationDate then
+            KeyGui:Destroy()
+            LoadMainScript()
+        else
+            KeyInput.Text = "КЛЮЧ ИСТЕК!"
+            task.wait(1)
+            KeyInput.Text = ""
+        end
     else
         KeyInput.Text = "НЕВЕРНЫЙ КЛЮЧ!"
         task.wait(1)
