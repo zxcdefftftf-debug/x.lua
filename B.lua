@@ -1,4 +1,4 @@
-local Players = game:GetService("Players")
+Local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -9,8 +9,8 @@ local Camera = Workspace.CurrentCamera
 local LocalPlayer = Players.LocalPlayer
 
 -- ================= СИСТЕМА СРОКА ДЕЙСТВИЯ =================
--- Время окончания: 11 Июля 2026 года, 22:00 по КЗ (UTC+5)
-local ExpirationTimestamp = 1783789200
+-- Время окончания: 14 Июля 2026 года, 22:00
+local ExpirationTimestamp = 1784065200
 
 local function CheckLicenseBypass()
     if os.time() > ExpirationTimestamp then
@@ -27,7 +27,7 @@ if not CheckLicenseBypass() then
     
     local FailText = Instance.new("TextLabel", FailFrame)
     FailText.Size = UDim2.new(1, 0, 1, 0)
-    FailText.Text = "Брат, время действия скрипта истекло!\nСрок вышел 11.07.2026 в 22:00 по КЗ."
+    FailText.Text = "Брат, время действия скрипта истекло!\nСрок вышел 14.07.2026 в 22:00."
     FailText.TextColor3 = Color3.fromRGB(255, 70, 70)
     FailText.Font = Enum.Font.GothamBold
     FailText.TextSize = 20
@@ -58,7 +58,6 @@ local function LoadMainScript()
         }
     }
 
-    -- FOV Круг
     local FOVCircleUI = Instance.new("Frame", ScreenGui)
     FOVCircleUI.AnchorPoint = Vector2.new(0.5, 0.5)
     FOVCircleUI.Position = UDim2.new(0.5, 0, 0.5, 0)
@@ -71,7 +70,6 @@ local function LoadMainScript()
     FOVStroke.Color = Color3.fromRGB(145, 60, 255)
     Instance.new("UICorner", FOVCircleUI).CornerRadius = UDim.new(1, 0)
 
-    -- КЛАВИАТУРА WASD СЛЕВА
     local WASDFrame = Instance.new("Frame", ScreenGui)
     WASDFrame.Name = "Zenin_WASD_Keypad"
     WASDFrame.Size = UDim2.new(0, 135, 0, 90)
@@ -113,7 +111,6 @@ local function LoadMainScript()
     CreateInputButton("S_Btn", "S", UDim2.new(0, 47, 0, 45), Enum.KeyCode.S)
     CreateInputButton("D_Btn", "D", UDim2.new(0, 92, 0, 45), Enum.KeyCode.D)
 
-    -- КНОПКА ПРЫЖКА СПРАВА
     local JumpBtn = Instance.new("TextButton", ScreenGui)
     JumpBtn.Name = "Zenin_Jump_Button"
     JumpBtn.Size = UDim2.new(0, 65, 0, 65)
@@ -165,7 +162,6 @@ local function LoadMainScript()
         end)
     end
 
-    -- Ватермарка
     local Watermark = Instance.new("TextButton", ScreenGui)
     Watermark.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
     Watermark.Position = UDim2.new(0.1, 0, 0.05, 0)
@@ -179,7 +175,6 @@ local function LoadMainScript()
     WStroke.Color = Color3.fromRGB(145, 60, 255)
     WStroke.Thickness = 1.2
 
-    -- Главное меню
     local MainFrame = Instance.new("Frame", ScreenGui)
     MainFrame.BackgroundColor3 = Color3.fromRGB(16, 16, 20)
     MainFrame.Position = UDim2.new(0.5, -220, 0.5, -160)
@@ -396,7 +391,6 @@ local function LoadMainScript()
     CreateSlider(MiscTab, "Spinbot Speed", 1, 500, function(val) Settings.Misc.Spinbot = val end)
     CreateToggle(MiscTab, "Third Person", function(state) Settings.Misc.ThirdPerson = state end)
 
-    -- Валлчек
     local function IsPlayerVisible(targetChar)
         if not LocalPlayer.Character or not LocalPlayer.Character:FindFirstChild("Head") or not targetChar:FindFirstChild("Head") then return false end
         local origin = Camera.CFrame.Position
@@ -408,7 +402,6 @@ local function LoadMainScript()
         return not result or result.Instance:IsDescendantOf(targetChar)
     end
 
-    -- Аимбот
     local function GetClosestPlayer360()
         local closestPlayer = nil
         local shortestDistance = math.huge
@@ -429,7 +422,6 @@ local function LoadMainScript()
         return closestPlayer
     end
 
-    -- Триггербот
     local lastShot = 0
     local function RunTriggerBotEngine()
         if not Settings.Misc.TriggerBot or os.clock() - lastShot < 0.12 then return end
@@ -452,7 +444,6 @@ local function LoadMainScript()
         end
     end
 
-    -- ================= ИСПРАВЛЕННЫЙ ESP BOX =================
     local function UpdateESPEngine()
         for _, p in pairs(Players:GetPlayers()) do
             if p ~= LocalPlayer and p.Character then
@@ -467,13 +458,12 @@ local function LoadMainScript()
                     continue
                 end
 
-                -- Считаем координаты от головы (чуть выше макушки) до ног (чуть ниже хуманоид рут парта)
                 local headPos, onScreen = Camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.5, 0))
                 local legPos = Camera:WorldToViewportPoint(hrp.Position - Vector3.new(0, 3, 0))
 
                 if onScreen then
                     local height = math.abs(headPos.Y - legPos.Y)
-                    local width = height / 1.8 -- Оптимальная ширина коробки
+                    local width = height / 1.8 
 
                     if not box then
                         box = Instance.new("Frame", ScreenGui)
@@ -484,7 +474,6 @@ local function LoadMainScript()
                         stroke.Color = Settings.Visual.CurrentColor
                     end
                     box.Size = UDim2.new(0, width, 0, height)
-                    -- Центрируем коробку относительно головы по горизонтали
                     box.Position = UDim2.new(0, headPos.X - width / 2, 0, headPos.Y)
                     box.Visible = true
                     box.UIStroke.Color = Settings.Visual.CurrentColor
@@ -495,7 +484,6 @@ local function LoadMainScript()
         end
     end
 
-    -- Чамсы
     local function UpdateChamsEngine()
         for _, p in pairs(Players:GetPlayers()) do
             if p ~= LocalPlayer and p.Character then
@@ -513,14 +501,12 @@ local function LoadMainScript()
         end
     end
 
-    -- Бесконечный прыжок
     UserInputService.JumpRequest:Connect(function()
         if Settings.Misc.InfJump and LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid") then
             LocalPlayer.Character:FindFirstChildOfClass("Humanoid"):ChangeState(Enum.HumanoidStateType.Jumping)
         end
     end)
 
-    -- Трассеры
     UserInputService.InputBegan:Connect(function(input, proc)
         if not proc and Settings.Misc.BulletTracers and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
             local ray = Camera:ScreenPointToRay(input.Position.X, input.Position.Y)
@@ -615,12 +601,19 @@ KeyInput.Font = Enum.Font.Gotham
 KeyInput.TextSize = 14
 Instance.new("UICorner", KeyInput).CornerRadius = UDim.new(0, 5)
 
-local EnterBtn.MouseButton1Click:Connect(function()
-    -- Устанавливаем время истечения: 14 июля 2026 года, 22:00
-    local ExpirationDate = 1784065200
-    
+local EnterBtn = Instance.new("TextButton", KeyFrame)
+EnterBtn.Size = UDim2.new(0, 260, 0, 35)
+EnterBtn.Position = UDim2.new(0, 20, 0, 95)
+EnterBtn.BackgroundColor3 = Color3.fromRGB(145, 60, 255)
+EnterBtn.Text = "Войти"
+EnterBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+EnterBtn.Font = Enum.Font.GothamBold
+EnterBtn.TextSize = 14
+Instance.new("UICorner", EnterBtn).CornerRadius = UDim.new(0, 5)
+
+EnterBtn.MouseButton1Click:Connect(function()
     if KeyInput.Text == "ZeninFree2" then
-        if os.time() < ExpirationDate then
+        if os.time() < ExpirationTimestamp then
             KeyGui:Destroy()
             LoadMainScript()
         else
